@@ -72,7 +72,7 @@ button {
 }
 
 .loader-logo {
-  height: 5.5rem;
+  height: clamp(3.5rem, 12vw, 5rem);
   width: auto;
   opacity: 0;
   animation: loader-logo-in 0.9s var(--ease-out) 0.15s forwards;
@@ -110,16 +110,15 @@ button {
 }
 
 .reveal.is-visible,
-body.is-loaded .hero .reveal {
+body.is-loaded .hero .reveal,
+body.is-loaded .hero .hero-panel {
   opacity: 1;
   transform: translateY(0);
 }
 
-body.is-loaded .hero .reveal:nth-child(1) { transition-delay: 0.1s; }
-body.is-loaded .hero .reveal:nth-child(2) { transition-delay: 0.22s; }
-body.is-loaded .hero .reveal:nth-child(3) { transition-delay: 0.34s; }
-body.is-loaded .hero .reveal:nth-child(4) { transition-delay: 0.46s; }
-body.is-loaded .hero .reveal:nth-child(5) { transition-delay: 0.58s; }
+body.is-loaded .hero .hero-panel.reveal {
+  transition-delay: 0.12s;
+}
 
 /* Header */
 
@@ -157,7 +156,7 @@ body.is-loaded .hero .reveal:nth-child(5) { transition-delay: 0.58s; }
 
 .header-logo img {
   display: block;
-  height: 2.25rem;
+  height: 2.65rem;
   width: auto;
 }
 
@@ -246,9 +245,16 @@ body.is-loaded .hero .reveal:nth-child(5) { transition-delay: 0.58s; }
   opacity: 0.7;
 }
 
-/* Hero */
+/* Hero — street photography / Fujifilm Classic Negative */
 
 .hero {
+  --hero-black: #030303;
+  --hero-charcoal: #0e1016;
+  --hero-navy: #0a0f18;
+  --hero-tungsten: #d4a574;
+  --hero-tungsten-dim: rgba(212, 165, 116, 0.58);
+  --hero-red-accent: rgba(180, 48, 42, 0.22);
+
   position: relative;
   min-height: 100svh;
   display: flex;
@@ -260,25 +266,97 @@ body.is-loaded .hero .reveal:nth-child(5) { transition-delay: 0.58s; }
   position: absolute;
   inset: 0;
   overflow: hidden;
+  background: var(--hero-black);
+}
+
+.hero-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    168deg,
+    rgba(10, 16, 28, 0.62) 0%,
+    transparent 32%,
+    rgba(3, 3, 3, 0.42) 58%,
+    rgba(3, 3, 3, 0.94) 100%
+  );
+  pointer-events: none;
 }
 
 .hero-bg::after {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: 4;
   background: linear-gradient(
     180deg,
-    rgba(5, 5, 5, 0.2) 0%,
-    rgba(5, 5, 5, 0.65) 50%,
-    var(--bg) 100%
+    rgba(3, 3, 3, 0.4) 0%,
+    rgba(8, 12, 18, 0.15) 30%,
+    rgba(3, 3, 3, 0.72) 58%,
+    rgba(3, 3, 3, 0.94) 78%,
+    var(--hero-black) 100%
+  );
+  pointer-events: none;
+}
+
+/* Delikatne podbicie świateł ulicznych — bez efektu cyberpunk */
+.hero-bokeh {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 24% 14% at 72% 38%, rgba(212, 165, 116, 0.14), transparent 72%),
+    radial-gradient(ellipse 20% 12% at 28% 42%, rgba(120, 145, 175, 0.08), transparent 70%),
+    radial-gradient(ellipse 16% 10% at 58% 22%, var(--hero-red-accent), transparent 68%),
+    radial-gradient(ellipse 42% 10% at 50% 96%, rgba(212, 165, 116, 0.06), transparent 72%);
+  filter: blur(22px);
+  opacity: 0.55;
+  mix-blend-mode: soft-light;
+}
+
+/* Fujifilm Classic Negative — ciepłe światła, chłodne cienie, głęboka czerń */
+.hero-grade {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      200deg,
+      rgba(8, 18, 32, 0.5) 0%,
+      transparent 40%,
+      rgba(22, 12, 8, 0.32) 100%
+    ),
+    linear-gradient(
+      0deg,
+      rgba(3, 3, 3, 0.82) 0%,
+      transparent 48%
+    );
+  mix-blend-mode: multiply;
+  opacity: 0.92;
+}
+
+.hero-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 85% 75% at 50% 45%,
+    transparent 35%,
+    rgba(5, 5, 5, 0.55) 78%,
+    rgba(5, 5, 5, 0.85) 100%
   );
 }
 
 .hero-grain {
   position: absolute;
   inset: 0;
-  opacity: 0.12;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  z-index: 5;
+  opacity: 0.18;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.72' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   mix-blend-mode: overlay;
   pointer-events: none;
 }
@@ -287,23 +365,45 @@ body.is-loaded .hero .reveal:nth-child(5) { transition-delay: 0.58s; }
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.62;
-  filter: contrast(1.08) saturate(0.85);
-  transform: scale(1.03);
-  animation: ken-burns 24s var(--ease-in-out) infinite alternate;
+  object-position: center 58%;
+  opacity: 0.92;
+  filter: contrast(1.22) saturate(0.72) brightness(0.82) sepia(0.08) hue-rotate(-4deg);
+  transform: scale(1.05);
+  animation: hero-ken-burns 36s var(--ease-in-out) infinite alternate;
 }
 
-@keyframes ken-burns {
+@keyframes hero-ken-burns {
+  from {
+    transform: scale(1.04);
+  }
   to {
-    transform: scale(1.09);
+    transform: scale(1.1);
   }
 }
 
 .hero-inner {
   position: relative;
-  z-index: 1;
+  z-index: 20;
   padding: var(--header) var(--pad) 5rem;
-  max-width: 44rem;
+  max-width: 46rem;
+}
+
+/* Stałe, ciemne tło pod tekstem — czytelność na neonach */
+.hero-panel {
+  position: relative;
+  padding: clamp(1.75rem, 4vw, 2.5rem) clamp(1.5rem, 4vw, 2.75rem);
+  background: linear-gradient(
+    155deg,
+    rgba(8, 9, 12, 0.97) 0%,
+    rgba(4, 4, 6, 0.98) 55%,
+    rgba(6, 7, 10, 0.96) 100%
+  );
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 8px 40px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .hero-label {
@@ -317,13 +417,14 @@ body.is-loaded .hero .reveal:nth-child(5) { transition-delay: 0.58s; }
   font-size: 0.6875rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: #d4a574;
 }
 
 .hero-tag-divider {
   width: 1.5rem;
   height: 1px;
-  background: var(--line);
+  background: rgba(212, 165, 116, 0.55);
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.5);
 }
 
 .hero-actions {
@@ -334,22 +435,44 @@ body.is-loaded .hero .reveal:nth-child(5) { transition-delay: 0.58s; }
 
 .hero-title {
   font-family: var(--font-serif);
-  font-size: clamp(3.25rem, 9vw, 6.5rem);
+  font-size: clamp(2.75rem, 8vw, 5.5rem);
   font-weight: 400;
-  line-height: 0.95;
+  line-height: 0.98;
   letter-spacing: -0.03em;
-  margin-bottom: 1.75rem;
+  margin-bottom: 1.25rem;
+  color: #faf8f5;
 }
 
 .hero-title em {
   font-style: italic;
-  color: var(--muted);
+  color: #e8dcc8;
 }
 
 .hero-desc {
-  max-width: 42ch;
-  color: var(--muted);
-  margin-bottom: 2.5rem;
+  max-width: 40ch;
+  margin-bottom: 2rem;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.75;
+  color: rgba(255, 255, 255, 0.9);
+  letter-spacing: 0.01em;
+}
+
+.hero-panel .link-arrow {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.hero-panel .link-arrow:hover {
+  color: #fff;
+}
+
+.hero-panel .link-arrow--muted {
+  opacity: 1;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.hero-panel .link-arrow--muted:hover {
+  color: rgba(255, 255, 255, 0.95);
 }
 
 /* Services */
@@ -442,7 +565,7 @@ body.is-loaded .hero .reveal:nth-child(5) { transition-delay: 0.58s; }
   display: block;
   width: 1px;
   height: 48px;
-  background: linear-gradient(to bottom, transparent, var(--muted));
+  background: linear-gradient(to bottom, transparent, rgba(201, 160, 106, 0.45));
   animation: line-pulse 2.2s var(--ease-in-out) infinite;
 }
 
@@ -723,7 +846,7 @@ body.is-loaded .hero .reveal:nth-child(5) { transition-delay: 0.58s; }
 
 .footer-logo img {
   display: block;
-  height: 1.75rem;
+  height: 2rem;
   width: auto;
 }
 
@@ -775,7 +898,7 @@ body.is-loaded .hero .reveal:nth-child(5) { transition-delay: 0.58s; }
   z-index: 1;
   max-width: min(92vw, 1100px);
   text-align: center;
-  transform: scale(0.97);
+  transform: scale(0.98);
   opacity: 0;
   transition:
     transform 0.5s var(--ease-out),
@@ -787,23 +910,67 @@ body.is-loaded .hero .reveal:nth-child(5) { transition-delay: 0.58s; }
   opacity: 1;
 }
 
-.lightbox-content img {
+.lightbox.is-zooming .lightbox-content {
+  opacity: 1;
+  transform: none;
+  transition: none;
+  pointer-events: none;
+  background: transparent;
+}
+
+.lightbox.is-zooming .lightbox-backdrop {
+  transition: opacity 0.85s var(--ease-out);
+}
+
+.lightbox-content img,
+#lightbox-img {
   max-height: 80vh;
   width: auto;
   margin: 0 auto;
   object-fit: contain;
+  display: block;
 }
 
-.lightbox-content figcaption {
+.lightbox.is-zooming #lightbox-img {
+  transition: none;
+  opacity: 1;
+  visibility: visible;
+}
+
+.lightbox-caption {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   margin-top: 1.25rem;
   max-width: 32rem;
   margin-inline: auto;
+  opacity: 0;
+  transform: translateY(2rem);
+  transition:
+    opacity 1.05s var(--ease-out) 0.15s,
+    transform 1.05s var(--ease-out) 0.15s;
 }
 
-.lightbox-content figcaption strong {
+.lightbox-caption.is-fixed {
+  transform: translateX(-50%) translateY(2rem);
+}
+
+.lightbox.is-zooming .lightbox-caption {
+  opacity: 0;
+  visibility: hidden;
+  transition: none;
+}
+
+.lightbox-caption.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.lightbox-caption.is-fixed.is-visible {
+  transform: translateX(-50%) translateY(0);
+}
+
+.lightbox-caption strong {
   font-family: var(--font-serif);
   font-size: 1.25rem;
   font-weight: 400;
@@ -811,7 +978,7 @@ body.is-loaded .hero .reveal:nth-child(5) { transition-delay: 0.58s; }
   color: var(--text);
 }
 
-.lightbox-content figcaption span {
+.lightbox-caption span {
   font-size: 0.8125rem;
   font-weight: 300;
   line-height: 1.55;
@@ -823,7 +990,7 @@ body.is-loaded .hero .reveal:nth-child(5) { transition-delay: 0.58s; }
   position: absolute;
   top: 1.25rem;
   right: 1.25rem;
-  z-index: 2;
+  z-index: 400;
   font-size: 1.75rem;
   line-height: 1;
   color: var(--muted);
@@ -936,6 +1103,10 @@ body.is-loaded .hero .reveal:nth-child(5) { transition-delay: 0.58s; }
   .hero-bg img,
   .hero-line-bar {
     animation: none;
+  }
+
+  .hero-bokeh {
+    filter: none;
   }
 
   .card img,

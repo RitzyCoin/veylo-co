@@ -40,6 +40,7 @@ const fullSection = document.getElementById('gallery-full');
 const viewAllBtn = document.getElementById('view-all');
 const workFooter = document.querySelector('.work-footer');
 const lightbox = document.getElementById('lightbox');
+const lightboxContent = document.querySelector('.lightbox-content');
 const lightboxImg = document.getElementById('lightbox-img');
 const lightboxCaption = document.getElementById('lightbox-caption');
 const loader = document.getElementById('loader');
@@ -47,8 +48,14 @@ const header = document.querySelector('.header');
 const menuBtn = document.querySelector('.header-menu');
 const nav = document.getElementById('nav');
 
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const ZOOM_MS = 900;
+const ZOOM_EASE = 'cubic-bezier(0.33, 1, 0.68, 1)';
+
 let allPhotos = [...PREVIEW];
 let lightboxIndex = 0;
+let isZooming = false;
+let hiddenThumb = null;
 
 function cardMarkup(photo, index) {
   return `
@@ -87,18 +94,132 @@ function renderFull() {
   observeReveals(fullGridEl);
 }
 
-function bindCards(container, photos) {
-  container.querySelectorAll('.card').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      allPhotos = photos;
-      openLightbox(Number(btn.dataset.index));
+/** Ten sam układ co #lightbox-img (max-height: 80vh) */
+function getPreviewRect(sourceRect) {
+  const aspect = sourceRect.width / sourceRect.height;
+  const maxW = Math.min(window.innerWidth * 0.92, 1100);
+  const maxH = window.innerHeight * 0.8;
+  let height = maxH;
+  let width = height * aspect;
+
+  if (width > maxW) {
+    width = maxW;
+    height = width / aspect;
+  }
+
+  return {
+    left: (window.innerWidth - width) / 2,
+    top: (window.innerHeight - height) / 2,
+    width,
+    height,
+  };
+}
+
+function resetLightboxLayout() {
+  lightboxImg.style.cssText = '';
+  if (lightboxContent) lightboxContent.style.cssText = '';
+  lightboxCaption.style.cssText = '';
+  lightbox.classList.remove('is-zooming');
+  lightboxCaption.classList.remove('is-visible', 'is-fixed');
+}
+
+/** Po zoomie: wróć do normalnego układu zanim rodzic dostanie transform (inaczej fixed „ucieka” w róg). */
+function settleZoomLayout() {
+  lightboxImg.style.cssText = '';
+  if (lightboxContent) {
+    lightboxContent.style.transform = 'none';
+    lightboxContent.style.transition = 'none';
+  }
+  lightbox.classList.remove('is-zooming');
+}
+
+/** Płynne powiększenie z miniatury do podglądu — jeden element, bez podmiany */
+function zoomImage(img, from, to) {
+  Object.assign(img.style, {
+    position: 'fixed',
+    left: `${from.left}px`,
+    top: `${from.top}px`,
+    width: `${from.width}px`,
+    height: `${from.height}px`,
+    margin: '0',
+    maxWidth: 'none',
+    maxHeight: 'none',
+    objectFit: 'cover',
+    zIndex: '360',
+    opacity: '1',
+    visibility: 'visible',
+    transform: 'none',
+    transition: 'none',
+  });
+
+  img.getBoundingClientRect();
+
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      img.style.transition = [
+        `left ${ZOOM_MS}ms ${ZOOM_EASE}`,
+        `top ${ZOOM_MS}ms ${ZOOM_EASE}`,
+        `width ${ZOOM_MS}ms ${ZOOM_EASE}`,
+        `height ${ZOOM_MS}ms ${ZOOM_EASE}`,
+      ].join(', ');
+
+      Object.assign(img.style, {
+        left: `${to.left}px`,
+        top: `${to.top}px`,
+        width: `${to.width}px`,
+        height: `${to.height}px`,
+        objectFit: 'contain',
+      });
+
+      waitTransition(img, ZOOM_MS, 'width').then(resolve);
     });
   });
 }
 
-function openLightbox(index) {
-  lightboxIndex = index;
-  const photo = allPhotos[index];
+function placeCaptionBelow(rect) {
+  lightboxCaption.classList.add('is-fixed');
+  lightboxCaption.style.position = 'fixed';
+  lightboxCaption.style.left = '50%';
+  lightboxCaption.style.top = `${rect.top + rect.height + 28}px`;
+  lightboxCaption.style.width = 'min(32rem, 92vw)';
+  lightboxCaption.style.maxWidth = '92vw';
+  lightboxCaption.style.zIndex = '360';
+  lightboxCaption.style.margin = '0';
+}
+
+function showCaption() {
+  lightboxCaption.classList.remove('is-visible');
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      lightboxCaption.classList.add('is-visible');
+    });
+  });
+}
+
+function waitTransition(el, ms, prop = 'transform') {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    el.addEventListener(
+      'transitionend',
+      (e) => {
+        if (e.target === el && e.propertyName === prop) finish();
+      },
+      { once: true },
+    );
+    setTimeout(finish, ms + 60);
+  });
+}
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function applyLightboxPhoto(photo) {
   lightboxImg.onerror = () => {
     lightboxImg.onerror = null;
     lightboxImg.src = FALLBACK;
@@ -106,15 +227,91 @@ function openLightbox(index) {
   lightboxImg.src = photo.src;
   lightboxImg.alt = photo.title;
   lightboxCaption.innerHTML = `<strong>${photo.title}</strong><span>${photo.caption}</span>`;
+}
+
+function openLightbox(index) {
+  lightboxIndex = index;
+  resetLightboxLayout();
+  applyLightboxPhoto(allPhotos[index]);
   lightbox.hidden = false;
   lightbox.setAttribute('aria-hidden', 'false');
-  requestAnimationFrame(() => lightbox.classList.add('is-open'));
+  requestAnimationFrame(() => {
+    lightbox.classList.add('is-open');
+    showCaption();
+  });
   document.body.classList.add('no-scroll');
 }
 
+async function openLightboxWithZoom(thumb, index, photos) {
+  if (isZooming) return;
+
+  allPhotos = photos;
+  lightboxIndex = index;
+  const photo = allPhotos[index];
+
+  if (prefersReducedMotion.matches) {
+    openLightbox(index);
+    return;
+  }
+
+  isZooming = true;
+  hiddenThumb = thumb;
+
+  const from = thumb.getBoundingClientRect();
+  const to = getPreviewRect(from);
+
+  resetLightboxLayout();
+  applyLightboxPhoto(photo);
+
+  lightbox.hidden = false;
+  lightbox.setAttribute('aria-hidden', 'false');
+  lightbox.classList.add('is-open', 'is-zooming');
+  document.body.classList.add('no-scroll');
+
+  thumb.style.visibility = 'hidden';
+
+  try {
+    await zoomImage(lightboxImg, from, to);
+    settleZoomLayout();
+    placeCaptionBelow(lightboxImg.getBoundingClientRect());
+    showCaption();
+  } catch (err) {
+    console.error('Zoom error:', err);
+    lightbox.classList.remove('is-zooming');
+    openLightbox(index);
+  } finally {
+    thumb.style.visibility = '';
+    hiddenThumb = null;
+    isZooming = false;
+  }
+}
+
+function bindCards(container, photos) {
+  container.querySelectorAll('.card').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const thumb = btn.querySelector('img');
+      const index = Number(btn.dataset.index);
+      if (thumb) {
+        openLightboxWithZoom(thumb, index, photos);
+      } else {
+        allPhotos = photos;
+        openLightbox(index);
+      }
+    });
+  });
+}
+
 function closeLightbox() {
+  if (hiddenThumb) {
+    hiddenThumb.style.visibility = '';
+    hiddenThumb = null;
+  }
+
+  resetLightboxLayout();
   lightbox.classList.remove('is-open');
   document.body.classList.remove('no-scroll');
+  isZooming = false;
+
   setTimeout(() => {
     lightbox.hidden = true;
     lightbox.setAttribute('aria-hidden', 'true');
