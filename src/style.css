@@ -58,44 +58,88 @@ button {
   color: inherit;
 }
 
-/* Loader */
+/* Splash — Leica-style intro (2.5s: 0.7 in · 1.1 hold · 0.7 out) */
 
-.page-loader {
+.page-loader.splash {
   position: fixed;
   inset: 0;
-  z-index: 999;
+  z-index: 9999;
   display: grid;
   place-items: center;
-  background: var(--bg);
+  background: #000;
+  pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.65s var(--ease-out),
+    visibility 0.65s var(--ease-out);
+}
+
+.page-loader.splash.is-done,
+html.splash-skipped .page-loader.splash {
+  opacity: 0;
+  visibility: hidden;
   pointer-events: none;
-  transition: opacity 0.8s var(--ease-out), visibility 0.8s;
+}
+
+html.splash-skipped .page-loader.splash {
+  transition: none;
 }
 
 .loader-logo {
-  height: clamp(3.5rem, 12vw, 5rem);
+  height: clamp(3.75rem, 13vw, 5.5rem);
   width: auto;
   opacity: 0;
-  animation: loader-logo-in 0.9s var(--ease-out) 0.15s forwards;
+  will-change: opacity, transform;
 }
 
-@keyframes loader-logo-in {
-  from {
+.page-loader.splash.is-playing .loader-logo {
+  animation: splash-logo 2.5s cubic-bezier(0.33, 1, 0.68, 1) forwards;
+}
+
+/* 0.7s in (28%) · 1.1s hold (44%) · 0.7s out (28%) */
+@keyframes splash-logo {
+  0% {
     opacity: 0;
-    transform: scale(0.96);
+    transform: scale(0.988);
   }
-  to {
+  28% {
     opacity: 1;
     transform: scale(1);
   }
+  72% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.988);
+  }
 }
 
-.page-loader.is-done {
-  opacity: 0;
-  visibility: hidden;
-}
-
-.page-loader.is-done .loader-logo {
+.page-loader.splash.is-done .loader-logo,
+.page-loader.splash.is-skipped .loader-logo {
   animation: none;
+  opacity: 0;
+}
+
+/* Ukryj stronę podczas intro; płynne wejście po splash */
+body.splash-active {
+  overflow: hidden;
+}
+
+html:not(.splash-skipped) body:not(.is-loaded) > :not(#loader),
+body.splash-active > :not(#loader) {
+  opacity: 0;
+}
+
+body.is-loaded > :not(#loader) {
+  opacity: 1;
+  transition: opacity 0.65s var(--ease-out);
+}
+
+html.splash-skipped body > :not(#loader) {
+  opacity: 1;
 }
 
 /* Reveal */
@@ -1092,6 +1136,11 @@ body.is-loaded .hero .hero-panel.reveal {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .page-loader.splash.is-playing .loader-logo {
+    animation: none;
+    opacity: 1;
   }
 
   .reveal {

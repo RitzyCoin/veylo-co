@@ -16,10 +16,28 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/src/style.css" />
+    <script>
+      (function () {
+        try {
+          if (sessionStorage.getItem('veylo-splash-seen')) {
+            document.documentElement.classList.add('splash-skipped');
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
-    <div class="page-loader" id="loader" aria-hidden="true">
-      <img class="loader-logo" src="/logo.png" alt="" />
+    <script>
+      (function () {
+        try {
+          if (sessionStorage.getItem('veylo-splash-seen')) {
+            document.body.classList.add('is-loaded');
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <div class="page-loader splash" id="loader" aria-hidden="true">
+      <img class="loader-logo" src="/logo.png" alt="" width="200" height="80" decoding="async" />
     </div>
 
     <header class="header" id="top">

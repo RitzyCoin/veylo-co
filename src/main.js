@@ -388,9 +388,59 @@ function observeReveals(root = document) {
 
 document.querySelectorAll('.reveal').forEach((el) => revealObserver.observe(el));
 
-window.addEventListener('load', () => {
+const SPLASH_KEY = 'veylo-splash-seen';
+const SPLASH_MS = 2500;
+
+function finishSplash() {
+  loader.classList.remove('is-playing');
   loader.classList.add('is-done');
+  loader.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('splash-active');
   document.body.classList.add('is-loaded');
-});
+  try {
+    sessionStorage.setItem(SPLASH_KEY, '1');
+  } catch {
+    /* private mode */
+  }
+}
+
+function skipSplash() {
+  loader.classList.add('is-done', 'is-skipped');
+  loader.setAttribute('aria-hidden', 'true');
+  document.body.classList.add('is-loaded');
+}
+
+function initSplash() {
+  let seen = document.documentElement.classList.contains('splash-skipped');
+  if (!seen) {
+    try {
+      seen = !!sessionStorage.getItem(SPLASH_KEY);
+    } catch {
+      seen = false;
+    }
+  }
+
+  if (seen) {
+    skipSplash();
+    return;
+  }
+
+  if (prefersReducedMotion.matches) {
+    finishSplash();
+    return;
+  }
+
+  document.body.classList.add('splash-active');
+  loader.classList.add('is-playing');
+  loader.setAttribute('aria-hidden', 'false');
+
+  window.setTimeout(finishSplash, SPLASH_MS);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initSplash);
+} else {
+  initSplash();
+}
 
 renderPreview();
